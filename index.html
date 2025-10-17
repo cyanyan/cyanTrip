@@ -1,0 +1,673 @@
+<!DOCTYPE html>
+<html lang="zh">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Nocturnal Anthology</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: Times, "Times New Roman", Georgia, serif, "宋体", "Noto Serif SC", "Source Han Serif SC";
+            font-size: 13.3px; /* 字符12px */
+            letter-spacing: 0.1em; /* 字间距0.2 */
+            line-height: 1.4; /* 行间距1.4 */
+            padding: 10px;
+            text-transform: lowercase; /* 所有字符转为小写 */
+        }
+        
+        .container {
+            display: grid;
+            grid-template-columns: 4fr 4fr 2fr; /* 横向分成3个grid，比例为7:2:1 */
+            gap: 10px;
+            width: 100%;
+            min-height: 100vh;
+        }
+        
+        .content {
+            text-align: left; /* 段落左对齐 */
+            padding: 10px;
+            overflow-y: auto;
+        }
+        
+        .sidebar-1 {
+            padding: 10px;
+            overflow-y: auto;
+            position: relative;
+        }
+        
+        .sidebar-2 {
+            padding: 10px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 10px;
+        }
+        
+        .text-content {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start; /* 字母靠左 */
+    margin-bottom: 10px;
+    font-family: Times, "Times New Roman", Georgia, serif;
+    font-size: 13.3px;
+    letter-spacing: 0.1em;
+    line-height: 1.4;
+}
+
+.text-item {
+    display: block;
+    margin-left: 0; /* 紧贴左侧 */
+    margin-bottom: 0;
+    color: #333;
+    font-family: Times, "Times New Roman", Georgia, serif;
+    font-size: 13.3px;
+    cursor: default;
+}
+.text-content-body {
+    white-space: pre-wrap;
+    margin-bottom: 10px;
+    font-family: Times, "Times New Roman", Georgia, serif;
+    font-size: 13.3px;
+    letter-spacing: 0.01em;
+    line-height: 1.2;
+    padding-left: 12px;
+    transition: color 1s ease;
+
+    /* 新增部分 ↓↓↓ */
+    word-break: keep-all;       
+    overflow-wrap: break-word;
+}
+
+
+        .text-item.highlight,
+        .image-letter.highlight {
+            color: #000;
+            font-weight: bold;
+        }
+
+        .connection-line {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            z-index: 999;
+        }
+
+        .connection-path {
+            fill: none;
+            stroke: rgba(0, 0, 0, 0.3);
+            stroke-width: 1;
+            stroke-dasharray: 1000;
+            stroke-dashoffset: 1000;
+            animation: dash 0.2s ease-in-out forwards;
+            transition: all 0.3s ease;
+        }
+
+        @keyframes dash {
+            from {
+                stroke-dashoffset: 1000;
+            }
+            to {
+                stroke-dashoffset: 0;
+            }
+        }
+
+        .letter-item {
+            font-size: 12px;
+            color: #333;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+
+        .letter-item:hover {
+            transform: scale(2);
+            color: #000;
+        }
+
+        .image-container {
+            height: 100%;
+            width: 100%;
+            position: relative;
+            overflow: hidden;
+            min-height: 500px;
+        }
+
+        .image-wrapper {
+            position: absolute;
+            display: block;
+        }
+
+        .image-item {
+    width: 100%;
+    max-height: 150px;   /* 限制最大宽度 */
+    height: auto;       /* 保持比例 */
+    object-fit: contain; /* 避免裁剪 */
+    position: relative;
+    cursor: pointer;
+    display: block;
+    margin-top: 10px;
+    transition: all 1s ease;
+}
+
+
+        .image-item.faded {
+            filter: grayscale(100%);
+            opacity: 0.1;
+        }
+
+        .image-letter {
+            position: absolute;
+            top: 0;
+            left: -10px;
+            font-family: Times, "Times New Roman", Georgia, serif;
+            font-size: 12px;
+            color: #333;
+            z-index: 2;
+            transition: color 1s ease;
+        }
+
+        .image-letter.faded {
+            color: #ccc;
+        }
+
+        .image-letter::after {
+            content: ".";
+        }
+
+    .fullscreen-overlay {
+    display: none;
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    z-index: -1; /* 放在最底层 */
+    justify-content: center;
+    align-items: center;
+    cursor: pointer;
+}
+
+
+        .fullscreen-image {
+            max-width: 90%;
+            max-height: 90vh;
+            object-fit: contain;
+        }
+
+        .loading {
+            text-align: center;
+            padding: 50px;
+            font-size: 16px;
+            color: #666;
+        }
+
+        /* 添加字母o的漂浮动画样式 */
+        @keyframes floatUp {
+            0% {
+                transform: translateY(0);
+            }
+            50% {
+                transform: translateY(-3px);
+            }
+            100% {
+                transform: translateY(0);
+            }
+        }
+
+        @keyframes floatDown {
+            0% {
+                transform: translateY(0);
+            }
+            50% {
+                transform: translateY(3px);
+            }
+            100% {
+                transform: translateY(0);
+            }
+        }
+
+        .text-content-body {
+            white-space: pre-wrap;
+            margin-bottom: 10px;
+            font-family: Times, "Times New Roman", Georgia, serif;
+            font-size: 12px;
+            letter-spacing: 0.01em;
+            line-height: 1.2;
+            transition: color 1s ease;
+        }
+        
+        .text-item {
+            display: block;
+            margin-bottom: 0px;
+            color: #333;
+            font-family: Times, "Times New Roman", Georgia, serif;
+            font-size: 12px;
+            cursor: default;
+            transition: color 1s ease;
+        }
+
+        .text-content-body .float-o {
+            display: inline-block;
+            position: relative;
+            transition: color 1s ease;
+            color: #333;
+            transform-origin: center;
+            will-change: transform;
+        }
+
+        .text-content.faded,
+        .text-content-body.faded {
+            color: #e8e8e8;
+        }
+
+        .text-content-body .float-o.floating-up,
+        .text-content-body .float-o.floating-down {
+            color: #333;
+        }
+
+        .text-content-body .float-o.floating-up {
+            animation: floatUp 2s ease-in-out infinite;
+        }
+
+        .text-content-body .float-o.floating-down {
+            animation: floatDown 2s ease-in-out infinite;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div id="text-content" class="content">
+            <div class="loading">all docs</div>
+        </div>
+        <div id="image-content" class="sidebar-1">
+            <div class="loading">加载图片中...</div>
+        </div>
+        <div class="sidebar-2">info</div>
+    </div>
+
+    <script>
+        // 等待页面加载完成
+        window.addEventListener('DOMContentLoaded', async () => {
+            const textContentElement = document.getElementById('text-content');
+            const imageContentElement = document.getElementById('image-content');
+            
+            // 创建全屏遮罩层
+            const overlay = document.createElement('div');
+            overlay.className = 'fullscreen-overlay';
+            document.body.appendChild(overlay);
+            
+            overlay.addEventListener('click', () => {
+                overlay.style.display = 'none';
+            });
+
+            // 定义字母数组
+            const letters = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ'.split('');
+            
+            // 加载文本内容
+            try {
+                // 获取txt文件列表
+                const txtFiles = [
+                    'a.txt', 'b.txt', 'c.txt', 'd.txt', 'e.txt', 
+                    'f.txt', 'g.txt', 'h.txt', 'i.txt', 'j.txt',
+                    'k.txt', 'l.txt', 'm.txt', 'n.txt', 'o.txt',
+                    'p.txt', 'q.txt', 'r.txt', 's.txt', 't.txt',
+                    'u.txt', 'v.txt', 'w.txt', 'x.txt', 'y.txt',
+                    'z.txt'
+                ];
+                
+                // 清除加载提示
+                textContentElement.innerHTML = '';
+                
+                // 创建一个包含所有内容的容器
+                const allContentContainer = document.createElement('div');
+                
+                // 读取每个txt文件并连续显示内容
+                for (let i = 0; i < txtFiles.length; i++) {
+                    try {
+                        const fileName = txtFiles[i];
+                        const response = await fetch(`txt/${fileName}`);
+                        
+                        if (!response.ok) {
+                            throw new Error(`无法加载文件 ${fileName}: ${response.statusText}`);
+                        }
+                        
+                        const textContent = await response.text();
+                        
+                        // 创建内容容器
+                        const textContainer = document.createElement('div');
+                        textContainer.className = 'text-content';
+                        
+                        // 添加字母
+                        const letterSpan = document.createElement('span');
+                        letterSpan.className = 'text-item';
+                        letterSpan.dataset.letter = letters[i];
+                        letterSpan.textContent = letters[i] + '.';
+                        textContainer.appendChild(letterSpan);
+                        
+                        // 添加文本内容到新的div中
+                        const contentDiv = document.createElement('div');
+                        contentDiv.className = 'text-content-body';
+                        
+                        // 处理文本内容，给每个字母o添加特殊样式
+                        const processedContent = textContent.replace(/o/g, '<span class="float-o">o</span>');
+                        contentDiv.innerHTML = processedContent;
+                        textContainer.appendChild(contentDiv);
+
+                        // 添加到总容器
+                        allContentContainer.appendChild(textContainer);
+                        
+                    } catch (error) {
+                        console.error(`加载文件 ${txtFiles[i]} 时出错:`, error);
+                        
+                        // 显示错误信息但不中断流程
+                        const errorContainer = document.createElement('div');
+                        errorContainer.className = 'text-content';
+                        errorContainer.textContent = `${letters[i]}. [错误: 无法加载]`;
+                        allContentContainer.appendChild(errorContainer);
+                    }
+                }
+                
+                // 将所有内容添加到页面
+                textContentElement.appendChild(allContentContainer);
+
+                // 添加鼠标移动检测
+                let mouseTimer;
+                let isMouseMoving = false;
+
+                // 获取所有o字母元素
+                const allOElements = document.querySelectorAll('.float-o');
+
+                // 停止所有动画的函数
+                const stopAllAnimations = () => {
+                    allOElements.forEach(element => {
+                        element.classList.remove('floating-up', 'floating-down');
+                        element.style.animationDelay = '';
+                        element.style.animationDuration = '';
+                    });
+                    // 移除所有文本和图片的淡化效果
+                    document.querySelectorAll('.text-content').forEach(container => {
+                        container.classList.remove('faded');
+                    });
+                    document.querySelectorAll('.text-content-body').forEach(body => {
+                        body.classList.remove('faded');
+                    });
+                    document.querySelectorAll('.image-item').forEach(img => {
+                        img.classList.remove('faded');
+                    });
+                    document.querySelectorAll('.image-letter').forEach(letter => {
+                        letter.classList.remove('faded');
+                    });
+                };
+
+                // 鼠标移动时重置计时器
+                document.addEventListener('mousemove', () => {
+                    isMouseMoving = true;
+                    clearTimeout(mouseTimer);
+                    stopAllAnimations();
+
+                    // 设置新的计时器
+                    mouseTimer = setTimeout(() => {
+                        isMouseMoving = false;
+                        // 为所有文本和图片添加淡化效果
+                        document.querySelectorAll('.text-content').forEach(container => {
+                            container.classList.add('faded');
+                        });
+                        document.querySelectorAll('.text-content-body').forEach(body => {
+                            body.classList.add('faded');
+                        });
+                        document.querySelectorAll('.image-item').forEach(img => {
+                            img.classList.add('faded');
+                        });
+                        document.querySelectorAll('.image-letter').forEach(letter => {
+                            letter.classList.add('faded');
+                        });
+                        
+                        // 为所有o添加漂浮效果
+                        allOElements.forEach((element, index) => {
+                            // 随机决定向上还是向下浮动
+                            const floatDirection = Math.random() < 0.5 ? 'floating-up' : 'floating-down';
+                            element.classList.add(floatDirection);
+                            // 为每个o添加随机的动画延迟
+                            const randomDelay = Math.random() * 1.5; // 0-1.5秒的随机延迟
+                            element.style.animationDelay = `${randomDelay}s`;
+                            // 添加随机的动画持续时间
+                            const randomDuration = 1.5 + Math.random(); // 1.5-2.5秒的随机持续时间
+                            element.style.animationDuration = `${randomDuration}s`;
+                        });
+                    }, 30000);
+                });
+                
+            } catch (error) {
+                console.error('加载文本内容时出错:', error);
+                textContentElement.innerHTML = `<div class="error">加载文本内容时出错: ${error.message}</div>`;
+            }
+            
+            // 加载图片内容
+            try {
+                // 清除加载提示
+                imageContentElement.innerHTML = '';
+                
+                // 创建图片容器
+                const imageContainer = document.createElement('div');
+                imageContainer.className = 'image-container';
+                
+                // 获取容器尺寸
+                const containerRect = imageContentElement.getBoundingClientRect();
+                const containerWidth = containerRect.width;
+                const containerHeight = containerRect.height;
+                
+                // 波浪参数
+                const waveAmplitude = Math.min(containerWidth * 0.15, 100); // 波浪振幅根据容器宽度调整
+                
+                // 加载26张图片
+                for (let i = 0; i < 26; i++) {
+                    // 构建图片路径
+                    const imagePath = `img/${String.fromCharCode(97 + i)}/1.png`;
+                    
+                    // 创建包装器元素
+                    const wrapper = document.createElement('div');
+                    wrapper.className = 'image-wrapper';
+                    
+                    // 创建图片元素
+                    const imageElement = document.createElement('img');
+                    imageElement.className = 'image-item';
+                    imageElement.src = imagePath;
+                    imageElement.alt = `图片 ${letters[i]}`;
+                    imageElement.loading = 'lazy';
+                    
+                    // 创建字母标签
+                    const letterElement = document.createElement('div');
+                    letterElement.className = 'image-letter';
+                    letterElement.textContent = letters[i];
+                    
+                    // 添加点击事件
+                    imageElement.addEventListener('click', () => {
+                        const fullImage = document.createElement('img');
+                        fullImage.src = imagePath;
+                        fullImage.className = 'fullscreen-image';
+                        overlay.innerHTML = '';
+                        overlay.appendChild(fullImage);
+                        overlay.style.display = 'flex';
+                    });
+                    
+                    // 计算波浪形位置
+                    const verticalSpacing = (containerHeight - 200) / 26;
+                    const baseY = (i + 1) * verticalSpacing;
+                    const baseX = containerWidth / 2 + Math.sin((i + 1) * 0.9) * waveAmplitude;
+                    
+                    // 设置初始位置
+                    wrapper.style.top = `${baseY}px`;
+                    wrapper.style.left = `${baseX}px`;
+                    wrapper.dataset.baseY = baseY;
+                    wrapper.dataset.baseX = baseX;
+                    wrapper.dataset.index = i;
+                    
+                    // 将图片和字母添加到包装器
+                    wrapper.appendChild(imageElement);
+                    wrapper.appendChild(letterElement);
+                    
+                    // 添加包装器到容器
+                    imageContainer.appendChild(wrapper);
+                }
+                
+                // 将图片容器添加到页面
+                imageContentElement.appendChild(imageContainer);
+                
+                // 更新updateImagePositions函数
+                function updateImagePositions() {
+                    const containerRect = imageContainer.getBoundingClientRect();
+                    const containerWidth = containerRect.width;
+                    const containerHeight = containerRect.height;
+                    const wrappers = document.querySelectorAll('.image-wrapper');
+                    
+                    const waveAmplitude = Math.min(containerWidth * 0.15, 100);
+                    
+                    wrappers.forEach((wrapper, index) => {
+                        const verticalSpacing = (containerHeight - 100) / 26;
+                        const baseY = (index + 1) * verticalSpacing;
+                        const baseX = (containerWidth / 2) + Math.sin((index + 1) * 1) * waveAmplitude;
+                        
+                        const boundedX = Math.max(50, Math.min(containerWidth - 50, baseX));
+                        const boundedY = Math.max(20, Math.min(containerHeight - 20, baseY));
+                        
+                        wrapper.style.left = `${boundedX}px`;
+                        wrapper.style.top = `${boundedY}px`;
+                        wrapper.dataset.baseX = boundedX;
+                        wrapper.dataset.baseY = boundedY;
+                    });
+                }
+
+                // 初始化图片位置
+                updateImagePositions();
+
+                // 添加窗口大小变化监听器
+                window.addEventListener('resize', () => {
+                    updateImagePositions();
+                });
+                
+                // 修改鼠标移动监听器
+                imageContainer.addEventListener('mousemove', (e) => {
+                    const wrappers = document.querySelectorAll('.image-wrapper');
+                    const containerRect = imageContainer.getBoundingClientRect();
+                    
+                    const mouseX = (e.clientX - containerRect.left) / containerRect.width;
+                    const mouseY = (e.clientY - containerRect.top) / containerRect.height;
+                    
+                    wrappers.forEach((wrapper) => {
+                        const index = parseFloat(wrapper.dataset.index);
+                        const baseX = parseFloat(wrapper.dataset.baseX);
+                        const baseY = parseFloat(wrapper.dataset.baseY);
+                        
+                        const phase = index * 0.2;
+                        const waveAmplitude = Math.min(containerRect.width * 0.15, 400);
+                        const waveOffsetX = Math.sin(mouseY * 3 + phase) * waveAmplitude * 0.2;
+                        
+                        const maxOffset = containerRect.width * 0.1;
+                        const dx = mouseX * containerRect.width - baseX;
+                        const dy = mouseY * containerRect.height - baseY;
+                        const distance = Math.sqrt(dx * dx + dy * dy);
+                        const maxDistance = Math.sqrt(containerRect.width * containerRect.width + containerRect.height * containerRect.height);
+                        
+                        const mouseEffectStrength = 1 - Math.min(distance / (containerRect.width * 0.4), 1);
+                        const mouseOffsetX = Math.min(Math.max(dx * mouseEffectStrength * 0.2, -maxOffset), maxOffset);
+                        const mouseOffsetY = Math.min(Math.max(dy * mouseEffectStrength * 0.1, -maxOffset), maxOffset);
+                        
+                        const newX = Math.max(0, Math.min(containerRect.width - wrapper.offsetWidth, baseX + waveOffsetX - mouseOffsetX));
+                        const newY = Math.max(0, Math.min(containerHeight - wrapper.offsetHeight, baseY - mouseOffsetY));
+                        
+                        wrapper.style.transform = `translate(${newX - baseX}px, ${newY - baseY}px)`;
+                    });
+                });
+                
+                // 鼠标离开时重置位置
+                imageContainer.addEventListener('mouseleave', () => {
+                    const wrappers = document.querySelectorAll('.image-wrapper');
+                    wrappers.forEach((wrapper) => {
+                        wrapper.style.transform = 'translate(0, 0)';
+                    });
+                });
+                
+                // 创建SVG连线元素
+                const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+                svg.setAttribute('class', 'connection-line');
+                document.body.appendChild(svg);
+
+                // 添加鼠标悬停事件
+                const wrappers = document.querySelectorAll('.image-wrapper');
+                wrappers.forEach((wrapper) => {
+                    const img = wrapper.querySelector('.image-item');
+                    const imgLetter = wrapper.querySelector('.image-letter');
+                    
+                    img.addEventListener('mouseenter', () => {
+                        const letter = imgLetter.textContent;
+                        const textItem = document.querySelector(`.text-item[data-letter="${letter}"]`);
+                        
+                        if (textItem) {
+                            // 高亮对应的字母
+                            textItem.classList.add('highlight');
+                            imgLetter.classList.add('highlight');
+                            
+                            // 显示连线
+                            const imgRect = imgLetter.getBoundingClientRect();
+                            const textRect = textItem.getBoundingClientRect();
+                            
+                            // 修改起点和终点为字母的位置
+                            const startX = imgRect.left;
+                            const startY = imgRect.top + imgRect.height / 2;
+                            const endX = textRect.left;
+                            const endY = textRect.top + textRect.height / 2;
+                            
+                            // 计算控制点（增加曲线幅度）
+                            const dx = endX - startX;
+                            const dy = endY - startY;
+                            const midX = (startX + endX) / 2;
+                            
+                            // 根据起点和终点的距离动态调整曲线幅度
+                            const curvature = Math.min(Math.abs(dx), 300); // 限制最大曲率
+                            
+                            // 计算控制点，使曲线向右弯曲
+                            const controlX1 = midX + curvature * 0.5;
+                            const controlY1 = startY;
+                            const controlX2 = midX + curvature * 0.5;
+                            const controlY2 = endY;
+                            
+                            // 创建路径
+                            const path = document.createElementNS("http://www.w3.org/2000/svg", "path");
+                            path.setAttribute('class', 'connection-path');
+                            path.setAttribute('d', `M ${startX},${startY} C ${controlX1},${controlY1} ${controlX2},${controlY2} ${endX},${endY}`);
+                            
+                            // 清除之前的路径并添加新路径
+                            svg.innerHTML = '';
+                            svg.appendChild(path);
+                            svg.style.display = 'block';
+                        }
+                    });
+                    
+                    img.addEventListener('mouseleave', () => {
+                        const letter = imgLetter.textContent;
+                        const textItem = document.querySelector(`.text-item[data-letter="${letter}"]`);
+                        
+                        if (textItem) {
+                            textItem.classList.remove('highlight');
+                            imgLetter.classList.remove('highlight');
+                            svg.style.display = 'none';
+                        }
+                    });
+                });
+                
+            } catch (error) {
+                console.error('加载图片内容时出错:', error);
+                imageContentElement.innerHTML = `<div class="error">加载图片内容时出错: ${error.message}</div>`;
+            }
+        });
+    </script>
+</body>
+</html>
